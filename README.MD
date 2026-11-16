@@ -41,11 +41,6 @@ create program directories:
 mkdir -p config export
 ```
 
-login in your pronote account:
-```bash
-make cmd="login"
-```
-
 ### pip
 download pronotepy dependency:
 ```bash
@@ -55,10 +50,10 @@ pip install pronotepy
 ## Use
 ### Docker
 ```bash
-make cmd="-h"
+make cmd="login"
 ```
 
 ### Python
 ```bash
-python ./src/main.py -h
+python ./src/main.py login
 ```
