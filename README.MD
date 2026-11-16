@@ -1,5 +1,6 @@
 # Pronote CLI
 unofficial pronote client using [pronotepy library](https://github.com/bain3/pronotepy) to acces student accounts data.
+This project is not affiliated with Index-Education or PRONOTE in any way.
 
 > [!CAUTION]
 > DATA ABOUT PEDAGOGICAL OUTINGS MAY BE UNCOMPLETE, THIS IS NOT A BUG: DATA ISN'T PRESENT AT ALL IN PRONOTE API
