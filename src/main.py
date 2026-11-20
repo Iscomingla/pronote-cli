@@ -58,17 +58,9 @@ def load_credentials():
     settings = Obj({
         "preferences": {},
         "timetable": {
-            "pauses": [],
             "aliases": {
                 "from": {},
-                "to": {},
-                "special": {
-                    "days": [],
-                    "changes": {
-                        "from": {},
-                        "to": {}
-                    }
-                }
+                "to": {}
             }
         },
         "subjects": {},
@@ -268,26 +260,6 @@ def timetable(date):
             date += datetime.timedelta(days=1)
 
     lessons = client.lessons(date)
-
-    for pause in settings.timetable.pauses:
-        start_time = datetime.datetime.strptime(pause.start_time, "%H:%M").time()
-        end_time = datetime.datetime.strptime(pause.end_time, "%H:%M").time()
-        start = datetime.datetime.combine(date, start_time)
-        end = datetime.datetime.combine(date, end_time)
-
-        lessons.append(Obj({
-            "subject": Obj({
-                "name": pause.name
-            }),
-            "background_color": "#FFFFFF",
-            "teacher_names": [],
-            "classrooms": [],
-            "classroom": "",
-            "canceled": False,
-            "start": start,
-            "end": end,
-            "num": 1
-        }))
 
     print(f"\n{' ' * int((settings.preferences.columns - len(date.strftime("%A %d %B %Y"))) / 2)}\x1b[35;1m{date.strftime("%A %d %B %Y")}\x1b[m")
 
