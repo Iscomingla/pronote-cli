@@ -9,4 +9,4 @@ build:
 
 .PHONY: run
 run:
-	docker run -v ./src:/app -v ./config:/config -v ./export:/export --rm -it pronotepy:latest python3 /app/pronote.py $(cmd)
+	docker run -v ./src:/app -v ./config:/config -v ./export:/export --rm -it pronotepy:latest python3 /app/main.py $(cmd)
