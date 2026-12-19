@@ -1,15 +1,15 @@
 # Pronote CLI
 
-unofficial pronote client for students accounts using [pronotepy](https://github.com/bain3/pronotepy).
+Unofficial pronote client for student accounts using [pronotepy](https://github.com/bain3/pronotepy).
 This project is not affiliated with Index-Education or PRONOTE in any way.
 
 > [!CAUTION]
-> SOME DATA ABOUT PEDAGOGICAL OUTINGS MAY BE UNCOMPLETE, THIS IS NOT A BUG: DATA ISN'T PRESENT AT ALL IN PRONOTEPY
+> Some data may be incomplete; this is not a bug: data isn't present at all in pronotepy
 
 - [Pronote CLI](#pronote-cli)
 	- [Roadmap](#roadmap)
 		- [Timetable](#timetable)
-		- [Homeworks](#homeworks)
+		- [Homework](#homework)
 		- [Grades](#grades)
 		- [Averages](#averages)
 		- [Informations](#informations)
@@ -20,10 +20,11 @@ This project is not affiliated with Index-Education or PRONOTE in any way.
 		- [Docker](#docker)
 	- [Contributing](#contributing)
 		- [Contributors](#contributors)
+	- [License](#license)
 
 ## Roadmap
 - [**Timetable**](#timetable) [100%]
-- [**Homeworks**](#homeworks) [100%]
+- [**Homework**](#homework) [100%]
 - [**Grades**](#grades) [100%]
 - [**Averages**](#averages) [100%]
 - [**Informations**](#informations) [90%]
@@ -39,11 +40,11 @@ This project is not affiliated with Index-Education or PRONOTE in any way.
 - [x] teachers and rooms aliases
 - [x] export to PDF
 
-### Homeworks
-![Screenshot of homeworks display](./doc/homeworks.png)
+### Homework
+![Screenshot of homework display](./doc/homework.png)
 
 - [x] done/to do label
-- [x] pedagogical outings
+- [x] pedagogical outings (may be incomplete/truncated, nothing can be done with pronotepy to fix it)
 - [x] subjects colors (from timetable cache, random if not saved)
 
 ### Grades
@@ -81,10 +82,31 @@ This project is not affiliated with Index-Education or PRONOTE in any way.
 
 
 ## Usage
+```text
+usage: python src/main.py [-h] {login,informations,homeworks,grades,averages,timetable,pdf,staff,discussions,logout} ...
+
+positional arguments:
+    login               Set up credentials using a PRONOTE QR code.
+    informations        Show all informations messages.
+    homeworks           Show homeworks for the next 7 days.
+    grades              Show all grades of the year.
+    averages            Show all averages of the year.
+    timetable           Show timetable, use with --day to change the day.
+    pdf                 Generate timetable as PDF and download to export directory
+    staff               Display your teaching staff.
+    discussions         Show all discussions.
+    logout              Delete saved PRONOTE credentials.
+
+options:
+  -h, --help            show this help message and exit
+```
+
 create program directories:
 ```bash
 mkdir -p config export
 ```
+`config` is used to save credentials and custom overrides; mounted as `/config` in container. **DO NOT SHARE IT: it contains the full access to your Pronote account**
+`export` is used for timetable exports as PDF; mounted as `/export` in container
 
 ### pip
 download dependencies:
@@ -94,10 +116,12 @@ pip install --no-cache-dir pronotepy
 
 login:
 ```bash
-python ./src/main.py login
+python src/main.py login
 ```
 
 ### Docker
+you need to have [`docker`](https://www.docker.com) and `make` installed
+
 build docker image:
 ```bash
 make build
