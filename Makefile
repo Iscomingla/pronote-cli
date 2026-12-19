@@ -1,6 +1,6 @@
-config_dir	=	./config/
-export_dir	=	./export/
-cmd			=	-h
+config_dir	:=	./config/
+export_dir	:=	./export/
+cmd			:=	-h
 
 default: run
 .PHONY: build
