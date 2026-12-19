@@ -115,6 +115,7 @@ Feel free to [open an issue](https://github.com/Iscomingla/pronote-cli/issues/ne
 Thanks to
 - Iscomingla (owner/coder)
 - Nilap38 (mobile tester)
+
 and to all the people who contribute to this project.
 
 ## License
