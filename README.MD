@@ -27,7 +27,7 @@ This project is not affiliated with Index-Education or PRONOTE in any way.
 - [**Homework**](#homework) [100%]
 - [**Grades**](#grades) [100%]
 - [**Averages**](#averages) [100%]
-- [**Informations**](#informations) [90%]
+- [**Informations**](#informations) [100%]
 - [**Discussions**](#discussions) [75%]
 - [**Teaching staff**](#teaching-staff) [100%]
 
@@ -87,14 +87,14 @@ usage: python src/main.py [-h] {login,informations,homeworks,grades,averages,tim
 
 positional arguments:
     login               Set up credentials using a PRONOTE QR code.
-    informations        Show all informations messages.
-    homeworks           Show homeworks for the next 7 days.
-    grades              Show all grades of the year.
-    averages            Show all averages of the year.
-    timetable           Show timetable, use with --day to change the day.
-    pdf                 Generate timetable as PDF and download to export directory
+    informations        Display informations and polls.
+    homeworks           Dislpay homework for the next 15 days.
+    grades              Display all grades you got this year.
+    averages            Display your averages of the year.
+    timetable           Display your timetable.
+    pdf                 Generate timetable as PDF in export directory.
     staff               Display your teaching staff.
-    discussions         Show all discussions.
+    discussions         Display all your discussions.
     logout              Delete saved PRONOTE credentials.
 
 options:
@@ -106,7 +106,10 @@ create program directories:
 mkdir -p config export
 ```
 `config` is used to save credentials and custom overrides; mounted as `/config` in container. **DO NOT SHARE IT: it contains the full access to your Pronote account**
+
 `export` is used for timetable exports as PDF; mounted as `/export` in container
+
+You can get the QR code from PRONOTE web (desktop version only), then use a QR code scanner like [QRscanner](https://qrscanner.net) to extract its data.
 
 ### pip
 download dependencies:

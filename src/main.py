@@ -612,37 +612,37 @@ def main():
 
     infos_parser = sub.add_parser(
         "informations",
-        help="Show all informations messages.",
+        help="Display informations and polls.",
     )
 
     infos_parser.add_argument("-i", "--id", help="Read an information from its ID")
 
     sub.add_parser(
         "homeworks",
-        help="Show homeworks for the next 7 days.",
+        help="Dislpay homework for the next 15 days.",
     )
 
     grades_parser = sub.add_parser(
         "grades",
-        help="Show all grades of the year.",
+        help="Display all grades you got this year.",
     )
     grades_parser.add_argument('-s', '--sort-by', choices=["latest", "oldest", "subject"])
     grades_parser.add_argument('--subject')
 
     sub.add_parser(
         "averages",
-        help="Show all averages of the year.",
+        help="Display your averages of the year.",
     )
 
     timetable_parser = sub.add_parser(
         "timetable",
-        help="Show timetable, use with --day to change the day.",
+        help="Display your timetable.",
     )
     timetable_parser.add_argument('-d', '--day', help="execute for a specific day")
 
     pdf_parser = sub.add_parser(
         "pdf",
-        help="Generate timetable as PDF and download to export directory"
+        help="Generate timetable as PDF in export directory."
     )
     pdf_parser.add_argument('-d', '--day', help="the day for which to create the timetable, the whole week is always generated")
     pdf_parser.add_argument('-p', '--portrait', help="switches the timetable to portrait mode", action='store_true')
@@ -662,13 +662,12 @@ def main():
 
     discuss_parser = sub.add_parser(
         "discussions",
-        help="Show all discussions.",
+        help="Display all your discussions.",
     )
     discuss_parser.add_argument("-r", "--only-unread", help="Show only unread discussions", required=False, action='store_true')
 
     sub.add_parser(
-        "dev",
-        help="You shouldn't run this command.",
+        "dev"
     )
 
     sub.add_parser(
