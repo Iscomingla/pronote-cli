@@ -7,6 +7,7 @@ import pronotepy
 import re
 import random
 import shutil
+import textwrap
 import uuid as uuid_module
 from collections import defaultdict
 from pathlib import Path
@@ -49,10 +50,6 @@ class Obj(dict):
             del self[name]
         except KeyError:
             raise AttributeError(name) from None
-
-def dev(args):
-    [credentials, settings] = load_credentials()
-    print(settings)
 
 def save_credentials(credentials):
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -153,9 +150,7 @@ def login_from_qr():
 
     save_credentials(client.export_credentials())
 
-    print()
-    print("Login successful.")
-    print(f"Credentials saved to {CREDENTIALS_FILE}")
+    print(f"\nLogin successful.\nCredentials saved to {CREDENTIALS_FILE}")
 
 
 def create_client():
@@ -176,6 +171,30 @@ def create_client():
     save_credentials(client.export_credentials())
 
     return [client, settings]
+
+def dev(args):
+    [credentials, settings] = load_credentials()
+    print(settings)
+
+def getAlias(type: str, key: str, settings, getcolor=False):
+    try:
+        if type == "fromtime":
+            return settings.timetable.aliases["from"][key]
+        if type == "totime":
+            return settings.timetable.aliases.to[key]
+        if type == "subject":
+            if getcolor:
+                return {
+                    "alias": settings.subjects[key].alias,
+                    "color": settings.subjects[key].color
+                }
+            return settings.subjects[key].alias
+        if type == "teacher":
+            return settings.teachers[key].alias
+        if type == "room":
+            return settings.classrooms[key].alias
+    except:
+        return key
 
 def dedup_lessons(lessons):
     slots = defaultdict(list)
@@ -198,37 +217,31 @@ def dedup_lessons(lessons):
     return sorted(result, key=lambda l: l.start)
 
 def print_lesson(lesson, settings, options = []):
-    start = lesson.start.strftime("%H:%M")
-    end = lesson.end.strftime("%H:%M")
-
-    try:
-        start = settings.timetable.aliases["from"][lesson.start.strftime("%H:%M")] or lesson.start.strftime("%H:%M")
-    except KeyError:
-        None
-    try:
-        end = settings.timetable.aliases["to"][lesson.end.strftime("%H:%M")] or lesson.end.strftime("%H:%M")
-    except KeyError:
-        None
+    start = getAlias("fromtime", lesson.start.strftime("%H:%M"), settings)
+    end = getAlias("totime", lesson.end.strftime("%H:%M"), settings)
 
     subject = lesson.subject.name
-    try:
-        lesson.background_color = settings.subjects[subject].color
-    except KeyError:
-        settings.subjects[subject] = {
-            "color": lesson.background_color,
-            "alias": settings.subjects.get(subject, {}).get("alias") or subject,
-        }
-        save_settings(settings)
-    try:
-        subject = settings.subjects[subject].get("alias", subject)
-    except KeyError:
-        None
+    s = getAlias("subject", lesson.subject.name, settings, getcolor=True)
+
+    if type(s) == dict:
+        subject = s["alias"]
+        color = s["color"]
+    elif type(s) == str:
+        subject = getAlias("subject", s, settings)
+        color = lesson.background_color
+    else:
+        subject = lesson.subject.name
+        color = lesson.background_color
+    settings.subjects[subject] = {
+        "color": color,
+        "alias": subject
+    }
+    save_settings(settings)
 
     i = 0
     for teacher in lesson.teacher_names:
-        try:
-            lesson.teacher_names[i] = settings.teachers[teacher].alias
-        except KeyError:
+        lesson.teacher_names[i] = getAlias("teacher", teacher, settings)
+        if lesson.teacher_names[i] == teacher:
             settings.teachers[teacher] = {"alias": teacher}
             save_settings(settings)
         i += 1
@@ -239,9 +252,8 @@ def print_lesson(lesson, settings, options = []):
 
     i = 0
     for classroom in lesson.classrooms:
-        try:
-            lesson.classrooms[i] = settings.classrooms[classroom].alias
-        except KeyError:
+        lesson.classrooms[i] = getAlias("room", classroom, settings)
+        if classroom == lesson.classrooms[i]:
             settings.classrooms[classroom] = {"alias": classroom}
             save_settings(settings)
         i += 1
@@ -254,17 +266,13 @@ def print_lesson(lesson, settings, options = []):
         parts.append(teacher)
     if classrooms:
         parts.append(f"\x1b[1m{classrooms}\x1b[m")
-
-    suffix = ""
-
-    if parts:
-        suffix = " ".join(parts)
+    suffix = " ".join(parts) if parts else ""
 
     def visible_len(s: str) -> int:
         return len(re.sub(r'\x1b\[[0-9;]*m', '', s))
 
     if not lesson.canceled:
-        color = list(int(lesson.background_color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
+        color = list(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
         color = f'\x1b[38;2;{color[0]};{color[1]};{color[2]}m'
         inner_one = f" \x1b[35;1m{start}\x1b[m  {color}{subject}\x1b[m"
         inner_two = f" \x1b[95;1m{end}\x1b[m  {suffix}"
@@ -322,70 +330,67 @@ def averages():
             if avg != []:
                 subject = avg.subject.name
                 try:
-                    color = settings.subjects[subject.split(" > ")[0]].color
+                    color = getAlias("subject", subject.split(" > ")[0], settings, getcolor=True)["color"]
                     color = list(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
                     color = f'\x1b[38;2;{color[0]};{color[1]};{color[2]}m'
-                except KeyError:
+                except (KeyError, AttributeError):
                     color = f"\x1b[{random.randint(31, 37)+random.randint(0, 1)*60}m"
-                try:
-                    subject = settings.subjects[subject.split(" > ")[0]].alias
-                except KeyError:
-                    None
+                subject = getAlias("subject", subject.split(" > ")[0], settings)
                 print(f"   {color}{subject}\x1b[m: {avg.student.replace(",", ".")}/20")
 
 def grades(sortby):
     [client, settings] = create_client()
-    _grades = []
     print()
 
     for period in client.periods:
+        if period.grades:
+            print(f"\n\x1b[1m {period.name}\x1b\n[m")
+        _grades = []
         for grade in period.grades:
             _grades.append(grade)
-    if sortby == "oldest":
-        _grades.sort(key=lambda x: x.date, reverse=True)
-        for grade in _grades:
-            print_grade(grade, settings)
-    elif sortby == "subject":
-        _grades.sort(key=lambda x: x.subject.name)
-        for grade in _grades:
-            print_grade(grade, settings)
-    else:
-        _grades.sort(key=lambda x: x.date)
-        for grade in _grades:
-            print_grade(grade, settings)
+        if sortby == "oldest":
+            _grades.sort(key=lambda x: x.date, reverse=True)
+            for grade in _grades:
+                print_grade(grade, settings)
+        elif sortby == "subject":
+            _grades.sort(key=lambda x: x.subject.name)
+            for grade in _grades:
+                print_grade(grade, settings)
+        else:
+            _grades.sort(key=lambda x: x.date)
+            for grade in _grades:
+                print_grade(grade, settings)
 
 def print_grade(grade, settings):
     extra = []
     try:
         float(grade.grade.replace(",", "."))
         isNum = True
-    except (ValueError, TypeError):
+    except ValueError:
         isNum = False
 
     if float(grade.coefficient) != 1.0:
         extra.append(f"coef {grade.coefficient}")
-    if len(extra) == 0:
-        suffix = ""
-    else:
+    if len(extra) > 0:
         suffix = f"— {" ".join(extra)}"
+    else:
+        suffix = ""
 
     if float(grade.out_of.replace(",", ".")) == 20.0:
         out_of_20 = ""
-    elif isNum is True:
+    elif isNum:
         out_of_20 = f"= {round(float(grade.grade.replace(",", "."))/float(grade.out_of.replace(",", "."))*20.0, 2)}/20"
 
     try:
-        color = settings.subjects[grade.subject.name.split(" > ")[0]].color
+        color = getAlias("subject", grade.subject.name.split(" > ")[0], settings, getcolor=True)["color"]
         color = list(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
         color = f'\x1b[38;2;{color[0]};{color[1]};{color[2]}m'
-    except KeyError:
+    except TypeError:
         color = f"\x1b[{random.randint(31, 37)+random.randint(0, 1)*60}m"
-    try:
-        grade.subject.name = settings.subjects[grade.subject.name.split(" > ")[0]].alias
-    except KeyError:
-        None
 
-    if isNum is True:
+    grade.subject.name = getAlias("subject", grade.subject.name.split(" > ")[0], settings)
+
+    if isNum:
         print(f"{color}┃\x1b[m {grade.date.strftime("%d")}    {color}{grade.subject.name.split(" > ")[0]:<35}\x1b[m \x1b[1m{grade.grade.replace(",", ".")}/{grade.out_of or "20"}\x1b[m {out_of_20} {suffix}\n{color}┃\x1b[m {grade.date.strftime("%b")}   \x1b[90m{grade.comment}\x1b[m\n")
     else:
         print(f"{color}┃\x1b[m {grade.date.strftime("%d")}   {color}{grade.subject.name.split(" > ")[0]:<35}\x1b[m \x1b[1m{grade.grade}\x1b[m {suffix}\n{color}┃\x1b[m {grade.date.strftime("%b")}   \x1b[90m{grade.comment}\x1b[m\n")
@@ -414,7 +419,7 @@ def homeworks():
     [client, settings] = create_client()
 
     today = datetime.date.today()
-    end = today + datetime.timedelta(days=6)
+    end = today + datetime.timedelta(days=15)
     homework_items = client.homework(today)
 
     print(f"\nHomeworks from \x1b[1m{today.isoformat()}\x1b[m to \x1b[1m{end.isoformat()}\x1b[m\n")
@@ -457,18 +462,29 @@ def homeworks():
 
             print(f"========== \x1b[35;1m{current_date.strftime("%A %d %B %Y")}\x1b[m ==========")
 
-        subject = homework.subject.name
+        s = getAlias("subject", homework.subject.name, settings, getcolor=True)
+        try:
+            subject = s["alias"]
+            color = s["color"]
+        except (TypeError, ValueError):
+            subject = getAlias("subject", homework.subject.name, settings)
+            color = homework.background_color
+            settings.subjects[homework.subject.name] = {
+                "color": color,
+                "alias": subject
+            }
+            save_settings(settings)
         description = homework.description
 
-        color = list(int(homework.background_color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
+        color = list(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
         color = f'\x1b[38;2;{color[0]};{color[1]};{color[2]}m'
 
         if homework.done:
-            isDone = " Done "
+            label = " Done "
         else:
-            isDone = " To Do "
+            label = " To Do "
 
-        print(f"  {color}{subject} \x1b[0;30;100m{isDone}\x1b[m")
+        print(f"  {color}{subject} \x1b[0;30;100m{label}\x1b[m")
 
         if description:
             lines = str(description).strip().splitlines()
@@ -481,8 +497,6 @@ def homeworks():
         attachements = homework.files
         for attachement in attachements:
             print(f"\033]8;;{attachement.url}\033\\{attachement.name}\033]8;;\033\\")
-
-        print()
 
 def informations(id=None):
     client, settings = create_client()
@@ -508,18 +522,21 @@ def informations(id=None):
         save_settings(settings)
 
     if id is not None:
-        target = mapping.get(f"id_{id}")
+        target = mapping[f"id_{id}"]
         if target is None:
             print(f"No information with id {id}")
             return
         for info in infos:
-            if (info.title, info.author, info.start_date.isoformat()) == (
-                target["title"], target["sender"], target["date"]
-            ):
+            if (info.title, info.author, info.start_date.isoformat()) == (target["title"], target["sender"], target["date"]):
                 print(f"\n\x1b[1m{info.title}\x1b[m\n\x1b[90m{info.author} — {info.start_date}\x1b[m\n")
                 for line in str(info.content()).strip().splitlines():
                     if line.strip():
-                        print(f"    {line}")
+                        print(textwrap.fill(
+                            line.strip(),
+                            width=settings.preferences.columns,
+                            initial_indent="    ",
+                            subsequent_indent="    ",
+                        ))
                 print()
                 for attachement in info.attachments():
                     print(f"\033]8;;{attachement.url}\033\\{attachement.name}\033]8;;\033\\")
@@ -531,44 +548,44 @@ def informations(id=None):
         title = f"\x1b[1m{info.title}\x1b[m" if not info.read else info.title
         print(f"\n\x1b[90m[{i}]\x1b[m {title}\n    \x1b[90m{info.author} — {info.start_date}\x1b[m")
 
-def staff():
-    [client, settings] = create_client()
-    _staff = client.get_teaching_staff()
-    for __staff in _staff:
-        __staff.name = __staff.name.replace('M. ', '').replace('Mme ', '')
-        try:
-            __staff.name = settings.teachers[__staff.name].alias
-        except KeyError:
-            None
-        print(f"{__staff.name:>{int(settings.preferences.columns/2)}}", end="  ")
-        for subject in __staff.subjects:
-            try:
-                s = settings.subjects[subject.name]
-                color = s.get("color", "#ffffff")
-                subject = s.get("alias", subject.name)
-            except KeyError:
-                color = "#ffffff"
-            color = list(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
-            color = f'\x1b[38;2;{color[0]};{color[1]};{color[2]}m'
-            print(f"{color}{subject}\x1b[0m  ", end="")
-        print()
-
 def discussions(onlyRead=False):
     [client, settings] = create_client()
     for discussion in client.discussions(onlyRead):
         print(discussion.subject or "(no subject)")
         print("-------------------")
-
         last_msg = None
 
         for message in discussion.messages:
             if message.replying_to != last_msg and message.replying_to:
                 print(f"  (replying to {message.replying_to.author or 'Me'}: {message.replying_to.content[:20]})")
 
-            print(message.author or "Me", ">", message.content)
+            print(f"\x1b[1m{message.author or "Me"}\x1b[m\n{message.content}")
             print()
 
             last_msg = message
+
+def staff():
+    [client, settings] = create_client()
+    teachers = client.get_teaching_staff()
+    for teacher in teachers:
+        teacher.name = teacher.name.replace('M. ', '').replace('Mme ', '')
+        try:
+            teacher.name = getAlias("teacher", teacher.name, settings)
+        except KeyError:
+            None
+        print(f"{teacher.name:>{int(settings.preferences.columns/2)}}", end="  ")
+        for subject in teacher.subjects:
+            color = "#ffffff"
+            s = getAlias("subject", subject.name, settings, getcolor=True)
+            if type(s) == dict:
+                color = s["color"]
+                subject = s["alias"]
+            else:
+                subject = getAlias("subject", subject.name, settings)
+            color = list(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
+            color = f'\x1b[38;2;{color[0]};{color[1]};{color[2]}m'
+            print(f"{color}{subject}\x1b[0m  ", end="")
+        print()
 
 def logout():
     for path in (CREDENTIALS_FILE, UUID_FILE):
