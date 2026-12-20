@@ -20,8 +20,36 @@ UUID_FILE = CONFIG_DIR / "uuid"
 SETTINGS = CONFIG_DIR / "settings.json"
 
 class Obj(dict):
-    __getattr__ = dict.__getitem__
-    __setattr__ = dict.__setitem__
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for key, value in self.items():
+            super().__setitem__(key, self._wrap(value))
+
+    @staticmethod
+    def _wrap(value):
+        if isinstance(value, dict) and not isinstance(value, Obj):
+            return Obj(value)
+        if isinstance(value, list):
+            return [Obj._wrap(v) for v in value]
+        return value
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, self._wrap(value))
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+    def __setattr__(self, name, value):
+        self[name] = value
+
+    def __delattr__(self, name):
+        try:
+            del self[name]
+        except KeyError:
+            raise AttributeError(name) from None
 
 def dev(args):
     [credentials, settings] = load_credentials()
@@ -56,7 +84,9 @@ def load_credentials():
         return [None, None]
 
     settings = Obj({
-        "preferences": {},
+        "preferences": {
+            "columns": 80
+        },
         "timetable": {
             "aliases": {
                 "from": {},
