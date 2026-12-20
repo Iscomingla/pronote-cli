@@ -11,7 +11,6 @@ import uuid as uuid_module
 from collections import defaultdict
 from pathlib import Path
 from urllib.request import urlretrieve
-from types import SimpleNamespace
 
 CONFIG_DIR = Path(os.getenv("PRONOTECFG", "./config"))
 EXPORT_DIR = Path(os.getenv("PRONOTEEXPORT", "./export"))
@@ -182,13 +181,20 @@ def dedup_lessons(lessons):
     slots = defaultdict(list)
     for lesson in lessons:
         slots[lesson.start].append(lesson)
+
     result = []
     for group in slots.values():
         non_canceled = [l for l in group if not l.canceled]
-        if non_canceled:
-            result.append(max(non_canceled, key=lambda l: l.num))
-        else:
-            result.append(max(group, key=lambda l: l.num))
+        pool = non_canceled or group
+        result.append(max(pool, key=lambda l: l.num))
+
+    active = [l for l in result if not l.canceled]
+    def overlaps(a, b):
+        return a.start < b.end and b.start < a.end
+    result = [
+        l for l in result
+        if not l.canceled or not any(overlaps(l, a) for a in active)
+    ]
     return sorted(result, key=lambda l: l.start)
 
 def print_lesson(lesson, settings, options = []):
