@@ -1,12 +1,12 @@
-# Pronote CLI
+# PRONOTE CLI
 
-Unofficial pronote client for student accounts using [pronotepy](https://github.com/bain3/pronotepy).
+Unofficial PRONOTE client for student accounts using [Pronotepy](https://github.com/bain3/pronotepy).
 This project is not affiliated with Index-Education or PRONOTE in any way.
 
 > [!CAUTION]
-> Some data may be incomplete; this is not a bug: data isn't present at all in pronotepy
+> Some data may be incomplete; this is not a bug: data isn't present at all in PRONOTEpy
 
-- [Pronote CLI](#pronote-cli)
+- [PRONOTE CLI](#PRONOTE-cli)
 	- [Roadmap](#roadmap)
 		- [Timetable](#timetable)
 		- [Homework](#homework)
@@ -44,7 +44,7 @@ This project is not affiliated with Index-Education or PRONOTE in any way.
 ![Screenshot of homework display](./doc/homework.png)
 
 - [x] done/to do label
-- [x] pedagogical outings (may be incomplete/truncated, nothing can be done with pronotepy to fix it)
+- [x] pedagogical outings (may be incomplete/truncated, nothing can be done with PRONOTEpy to fix it)
 - [x] subjects colors (from timetable cache, random if not saved)
 
 ### Grades
@@ -105,7 +105,7 @@ create program directories:
 ```bash
 mkdir -p config export
 ```
-`config` is used to save credentials and custom overrides; mounted as `/config` in container. **DO NOT SHARE IT: it contains the full access to your Pronote account**
+`config` is used to save credentials and custom overrides; mounted as `/config` in container. **DO NOT SHARE IT: it contains the full access to your PRONOTE account**
 
 `export` is used for timetable exports as PDF; mounted as `/export` in container
 
@@ -114,7 +114,7 @@ You can get the QR code from PRONOTE web (desktop version only), then use a QR c
 ### pip
 download dependencies:
 ```bash
-pip install --no-cache-dir pronotepy
+pip install --no-cache-dir PRONOTEpy
 ```
 
 login:
@@ -136,7 +136,7 @@ make cmd="login"
 ```
 
 ## Contributing
-Feel free to [open an issue](https://github.com/Iscomingla/pronote-cli/issues/new) or submit PRs.
+Feel free to [open an issue](https://github.com/Iscomingla/PRONOTE-cli/issues/new) or submit PRs.
 
 ### Contributors
 Thanks to
